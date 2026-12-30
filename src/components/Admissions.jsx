@@ -1,10 +1,26 @@
 import { useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useGSAP } from "@gsap/react";
-import { CheckCircle2, ArrowRight } from "lucide-react";
+import {
+  AlertCircle,
+  ArrowRight,
+  CheckCircle2,
+  Loader2,
+  MessageCircle,
+  PhoneCall,
+} from "lucide-react";
 import { gsap } from "../lib/gsap";
 import { content } from "../content";
 import { Icon } from "../lib/icons";
+import {
+  canSubmitForm,
+  enquiryMessage,
+  formAccessKey,
+  hasPhone,
+  hasWhatsApp,
+  telHref,
+  whatsappHref,
+} from "../lib/enquiry";
 import Reveal from "./Reveal";
 import Magnetic from "./Magnetic";
 import Ripple from "./Ripple";
@@ -25,17 +41,46 @@ function Admissions() {
   const { admissions, homeFeeling } = content;
   const { fields, submitLabel, successMessage } = admissions.form;
   const [formData, setFormData] = useState(initialForm);
-  const [submitted, setSubmitted] = useState(false);
+  // "idle" | "sending" | "success" | "error" — the form never claims to
+  // have sent an enquiry it did not actually deliver.
+  const [status, setStatus] = useState("idle");
+  // Kept after a successful send so the WhatsApp follow-up can quote it.
+  const [lastSent, setLastSent] = useState(initialForm);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
-    setSubmitted(true);
-    setFormData(initialForm);
+    setStatus("sending");
+
+    try {
+      const response = await fetch("https://api.web3forms.com/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          access_key: formAccessKey,
+          subject: `Admission enquiry — ${formData.studentName || formData.parentName}`,
+          from_name: `${content.school.name} website`,
+          "Parent name": formData.parentName,
+          "Student name": formData.studentName,
+          "Class interested in": formData.classInterested,
+          "Phone number": formData.phone,
+          Message: formData.message,
+        }),
+      });
+
+      if (!response.ok) throw new Error(`Enquiry failed with status ${response.status}`);
+
+      setLastSent(formData);
+      setFormData(initialForm);
+      setStatus("success");
+    } catch {
+      // Surfaces the fallback routes rather than losing the enquiry.
+      setStatus("error");
+    }
   };
 
   const homeRef = useRef(null);
@@ -153,7 +198,7 @@ function Admissions() {
               </ol>
 
               <AnimatePresence mode="wait">
-                {submitted ? (
+                {status === "success" ? (
                   <motion.div
                     key="success"
                     initial={{ opacity: 0, scale: 0.96 }}
@@ -164,6 +209,72 @@ function Admissions() {
                   >
                     <CheckCircle2 className="h-10 w-10 text-green-accent" aria-hidden="true" />
                     <p className="font-body font-semibold text-navy">{successMessage}</p>
+                    {hasWhatsApp && (
+                      <>
+                        <p className="font-body text-sm text-muted">
+                          Prefer a quicker reply? Send the same details on WhatsApp.
+                        </p>
+                        <a
+                          href={whatsappHref(enquiryMessage(lastSent))}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex min-h-11 items-center gap-2 rounded-md bg-emerald px-5 py-2.5 font-body text-sm font-bold text-white transition-colors hover:bg-emerald-dark"
+                        >
+                          <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                          Continue on WhatsApp
+                        </a>
+                      </>
+                    )}
+                  </motion.div>
+                ) : status === "error" || !canSubmitForm ? (
+                  /* Either the send failed, or no form endpoint is configured
+                     yet. Both cases route the parent to a channel that works
+                     instead of silently swallowing the enquiry. */
+                  <motion.div
+                    key="fallback"
+                    initial={{ opacity: 0, scale: 0.96 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ duration: 0.4, ease: "easeOut" }}
+                    role="status"
+                    className="flex flex-col items-center justify-center gap-3 rounded-md bg-yellow-soft px-6 py-10 text-center"
+                  >
+                    <AlertCircle className="h-9 w-9 text-ruby" aria-hidden="true" />
+                    <p className="font-body font-semibold text-navy">
+                      {status === "error"
+                        ? "Sorry — that didn't send. Please reach us directly:"
+                        : "Please reach us directly and we'll help straight away:"}
+                    </p>
+                    <div className="flex flex-wrap items-center justify-center gap-3">
+                      {hasPhone && (
+                        <a
+                          href={telHref}
+                          className="inline-flex min-h-11 items-center gap-2 rounded-md bg-ruby px-5 py-2.5 font-body text-sm font-bold text-white transition-colors hover:bg-ruby-dark"
+                        >
+                          <PhoneCall className="h-4 w-4" aria-hidden="true" />
+                          Call the school
+                        </a>
+                      )}
+                      {hasWhatsApp && (
+                        <a
+                          href={whatsappHref(enquiryMessage(formData))}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex min-h-11 items-center gap-2 rounded-md bg-emerald px-5 py-2.5 font-body text-sm font-bold text-white transition-colors hover:bg-emerald-dark"
+                        >
+                          <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                          WhatsApp us
+                        </a>
+                      )}
+                    </div>
+                    {status === "error" && (
+                      <button
+                        type="button"
+                        onClick={() => setStatus("idle")}
+                        className="font-body text-sm font-semibold text-navy underline underline-offset-4"
+                      >
+                        Try the form again
+                      </button>
+                    )}
                   </motion.div>
                 ) : (
                   <motion.form
@@ -240,10 +351,21 @@ function Admissions() {
                       <Ripple className="btn-shine relative block w-full overflow-hidden rounded-md">
                         <button
                           type="submit"
-                          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-ruby px-6 py-3 font-body font-bold text-white shadow-md shadow-ruby/20 transition-all hover:-translate-y-0.5 hover:bg-ruby-dark"
+                          disabled={status === "sending"}
+                          aria-busy={status === "sending"}
+                          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-ruby px-6 py-3 font-body font-bold text-white shadow-md shadow-ruby/20 transition-all hover:-translate-y-0.5 hover:bg-ruby-dark disabled:cursor-not-allowed disabled:opacity-70 disabled:hover:translate-y-0"
                         >
-                          {submitLabel}
-                          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                          {status === "sending" ? (
+                            <>
+                              Sending…
+                              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                            </>
+                          ) : (
+                            <>
+                              {submitLabel}
+                              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                            </>
+                          )}
                         </button>
                       </Ripple>
                     </Magnetic>

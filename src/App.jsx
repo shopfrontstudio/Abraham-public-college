@@ -6,6 +6,7 @@ import Admissions from "./components/Admissions";
 import Gallery from "./components/Gallery";
 import Contact from "./components/Contact";
 import Footer from "./components/Footer";
+import ContactBar from "./components/ContactBar";
 import { IntroProvider } from "./lib/intro";
 import { useAnchorScroll } from "./lib/use-anchor-scroll";
 
@@ -28,6 +29,7 @@ function App() {
           <Contact />
         </main>
         <Footer />
+        <ContactBar />
       </div>
     </IntroProvider>
   );
