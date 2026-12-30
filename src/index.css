@@ -70,6 +70,14 @@ body {
   overflow-x: hidden;
 }
 
+/* Clears the fixed mobile Call / WhatsApp bar so it never covers the end
+   of the footer. Matches the bar's height plus the safe-area inset. */
+@media (max-width: 767px) {
+  body {
+    padding-bottom: calc(4.25rem + env(safe-area-inset-bottom));
+  }
+}
+
 .skip-link {
   position: fixed;
   left: 1rem;

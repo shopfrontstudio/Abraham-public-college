@@ -1,6 +1,17 @@
-import { MapPin, PhoneCall } from "lucide-react";
+import { MapPin, MessageCircle, PhoneCall } from "lucide-react";
 import { content } from "../content";
 import { Icon } from "../lib/icons";
+import {
+  email,
+  hasEmail,
+  hasPhone,
+  hasTimings,
+  hasWhatsApp,
+  phone,
+  telHref,
+  timings,
+  whatsappHref,
+} from "../lib/enquiry";
 import Reveal, { RevealGroup, RevealItem } from "./Reveal";
 import SplitHeading from "./SplitHeading";
 import Magnetic from "./Magnetic";
@@ -29,6 +40,16 @@ function AppleMapsIcon() {
 
 function Contact() {
   const { contact } = content;
+
+  // Only details that actually exist become cards — an empty row reading
+  // "Add phone number here" is worse for a parent than no row at all.
+  const cards = [
+    { icon: "MapPin", label: contact.addressLabel, value: contact.address },
+    hasPhone && { icon: "Phone", label: contact.phoneLabel, value: phone },
+    hasEmail && { icon: "Mail", label: contact.emailLabel, value: email },
+    hasTimings && { icon: "Clock", label: contact.timingsLabel, value: timings },
+  ].filter(Boolean);
+
   const encodedAddress = encodeURIComponent(contact.address);
   const satelliteMapUrl = `https://maps.google.com/maps?q=${encodedAddress}&t=k&z=17&output=embed`;
   const googleDirectionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodedAddress}`;
@@ -47,7 +68,7 @@ function Contact() {
 
         <div className="mt-10 grid gap-8 lg:grid-cols-[2fr_1fr]">
           <RevealGroup className="grid self-start auto-rows-min grid-cols-1 content-start gap-4 sm:grid-cols-2" stagger={0.08}>
-            {contact.cards.map((card) => (
+            {cards.map((card) => (
               <RevealItem
                 key={card.label}
                 className="flex items-start gap-4 rounded-md border border-white/12 bg-white/7 p-5 backdrop-blur-sm transition-all duration-300 hover:-translate-y-1 hover:border-gold/35 hover:bg-white/10"
@@ -84,17 +105,34 @@ function Contact() {
               </div>
 
               <div className="flex flex-col gap-3">
-                <Magnetic strength={0.2} className="block">
-                  <Ripple className="btn-shine relative block overflow-hidden rounded-lg">
-                    <a
-                      href={`tel:${contact.phone.replace(/\s/g, "")}`}
-                      className="flex items-center justify-center gap-2 rounded-lg bg-maroon px-6 py-3 font-body font-bold text-white transition-colors hover:bg-maroon-dark"
-                    >
-                      <PhoneCall className="h-4 w-4" aria-hidden="true" />
-                      {contact.callLabel}
-                    </a>
-                  </Ripple>
-                </Magnetic>
+                {hasPhone && (
+                  <Magnetic strength={0.2} className="block">
+                    <Ripple className="btn-shine relative block overflow-hidden rounded-lg">
+                      <a
+                        href={telHref}
+                        className="flex min-h-12 items-center justify-center gap-2 rounded-lg bg-maroon px-6 py-3 font-body font-bold text-white transition-colors hover:bg-maroon-dark"
+                      >
+                        <PhoneCall className="h-4 w-4" aria-hidden="true" />
+                        {contact.callLabel}
+                      </a>
+                    </Ripple>
+                  </Magnetic>
+                )}
+                {hasWhatsApp && (
+                  <Magnetic strength={0.2} className="block">
+                    <Ripple className="relative block overflow-hidden rounded-lg">
+                      <a
+                        href={whatsappHref()}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex min-h-12 items-center justify-center gap-2 rounded-lg bg-emerald px-6 py-3 font-body font-bold text-white transition-colors hover:bg-emerald-dark"
+                      >
+                        <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                        {contact.whatsappLabel}
+                      </a>
+                    </Ripple>
+                  </Magnetic>
+                )}
                 <div className="rounded-md border border-white/12 bg-white/7 p-4 backdrop-blur-sm">
                   <p className="font-heading text-sm font-bold uppercase tracking-wide text-gold-soft">
                     Directions

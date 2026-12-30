@@ -271,20 +271,50 @@ export const content = {
     ],
   },
 
+  // ─────────────────────────────────────────────────────────────────────
+  //  ENQUIRY SETTINGS — the only block you need to edit to go live.
+  //
+  //  Any value left as "" is HIDDEN on the site rather than shown as a
+  //  placeholder or a broken link, so a half-filled form never reaches
+  //  parents. Fill a value in and its button/row appears automatically.
+  // ─────────────────────────────────────────────────────────────────────
+  enquiry: {
+    // Shown as the "Call School" button and the Phone row. Any readable
+    // format is fine — e.g. "+91 98765 43210".
+    phone: "",
+
+    // WhatsApp number: country code + number, DIGITS ONLY, no +, spaces
+    // or dashes. India example: "919876543210".
+    whatsapp: "",
+
+    // Where enquiry emails are delivered.
+    email: "",
+
+    // Where the enquiry form POSTs. Set this up once, free, no server:
+    //   1. Go to https://web3forms.com
+    //   2. Enter the school email above, and they email you an access key
+    //   3. Paste that key here
+    // Until this is set, the form tells parents to call or WhatsApp
+    // instead of pretending the message was sent.
+    formAccessKey: "",
+
+    // Shown in the Timings row, e.g. "Mon – Sat · 8:30 AM – 2:30 PM".
+    timings: "",
+
+    // Appears in the prefilled WhatsApp message, e.g. "Nursery to Class 8".
+    classesOffered: "",
+  },
+
   contact: {
     heading: "Contact Abraham Public College",
-    cards: [
-      { icon: "MapPin", label: "Address", value: "Abraham Public College, Lucknow, Uttar Pradesh" },
-      { icon: "Phone", label: "Phone", value: "Add phone number here" },
-      { icon: "Mail", label: "Email", value: "Add email here" },
-      { icon: "Clock", label: "Timings", value: "Add timings here" },
-    ],
     address: "Abraham Public College, Lucknow, Uttar Pradesh",
-    phone: "Add phone number here",
-    email: "Add email here",
-    timings: "Add timings here",
+    addressLabel: "Address",
+    phoneLabel: "Phone",
+    emailLabel: "Email",
+    timingsLabel: "Timings",
     directionsLabel: "Get Directions",
     callLabel: "Call School",
+    whatsappLabel: "WhatsApp Us",
   },
 
   footer: {
@@ -297,7 +327,7 @@ export const content = {
       { label: "Admissions", href: "#admissions" },
       { label: "Contact", href: "#contact" },
     ],
-    contactPlaceholder: "Add phone / email here",
+    contactFallback: "Visit us in Lucknow, Uttar Pradesh",
     copyright: "© 2026 Abraham Public College. All rights reserved.",
     socials: [
       { icon: "Globe", label: "Website", href: "#" },
